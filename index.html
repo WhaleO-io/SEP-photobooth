@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#071d45">
+<link rel="manifest" href="manifest.json">
+<title>SEP Photo Booth</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+
+  <!-- 1. MENU -->
+  <section id="home" class="screen">
+    <div class="rot" id="rot"></div>
+    <div id="menuShade"></div>
+    <svg class="gear g1" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="24" cy="24" r="7"/><circle cx="24" cy="24" r="14"/><path d="M24 6v6M24 36v6M6 24h6M36 24h6M11 11l4 4M33 33l4 4M37 11l-4 4M15 33l-4 4"/></svg>
+    <svg class="gear g2" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="24" cy="24" r="7"/><circle cx="24" cy="24" r="14"/><path d="M24 6v6M24 36v6M6 24h6M36 24h6M11 11l4 4M33 33l4 4M37 11l-4 4M15 33l-4 4"/></svg>
+    <div class="menuPanel">
+      <h1 id="title">SEP</h1>
+      <div id="subtitle">Science for Engineering Program</div>
+      <div id="kicker">PHOTO BOOTH</div>
+      <button class="btn yellow big" id="startBtn0">START</button>
+    </div>
+  </section>
+
+  <!-- 2. LAYOUT -->
+  <section id="layout" class="screen">
+    <button class="btn small back" id="layBack">← Back</button>
+    <h2>Choose your layout</h2>
+    <div class="carWrap">
+      <button class="arrow" id="prevL" aria-label="Previous">‹</button>
+      <div id="carousel"></div>
+      <button class="arrow" id="nextL" aria-label="Next">›</button>
+    </div>
+    <div class="dots" id="dots"></div>
+    <div class="frameRow mono"><span>FRAME</span><div style="display:flex;gap:10px" id="swatches"></div></div>
+  </section>
+
+  <!-- 3. TAKE A PHOTO -->
+  <section id="camera" class="screen">
+    <button class="btn small back" id="camBack">← Back</button>
+    <div id="poseTitle">POSE!</div>
+    <div id="counter" class="mono"><b id="taken">0</b> / <span id="total">3</span></div>
+    <div class="camWrap">
+      <div id="camFrame">
+        <video id="cam" autoplay muted playsinline></video>
+        <div id="count"></div>
+        <div id="flash"></div>
+        <button id="camBtn" aria-label="Switch camera">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M9.5 13a2.5 2.5 0 0 1 4.3-1.7M14.5 13a2.5 2.5 0 0 1-4.3 1.7"/></svg>
+          <span id="camName">Camera</span>
+        </button>
+        <button id="fsBtn" aria-label="Fullscreen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="ctrl">
+      <div class="btnRow">
+        <button class="btn" id="mirrorBtn">Mirror: OFF</button>
+        <button class="btn yellow" id="startBtn">Start</button>
+      </div>
+      <div class="styLbl mono">Style</div>
+      <div class="styles" id="styles"></div>
+    </div>
+  </section>
+
+  <!-- 4. PRINT PAGE -->
+  <section id="result" class="screen">
+    <div class="resBody">
+      <div id="paper"><img id="resultImg" alt="Your photos"></div>
+      <div class="resSide">
+        <div class="k mono">SEP PHOTO BOOTH</div>
+        <h2>Your photos<br>are ready!</h2>
+        <p>Print a copy or save one to take home.</p>
+        <p id="saveStatus" class="mono" style="font-size:13px;color:var(--cyan);margin:0;">Saving to device...</p>
+        <button class="btn yellow big" id="printBtn">Print</button>
+        <button class="btn" id="saveBtn">Download</button>
+        <button class="btn" id="againBtn">Retake</button>
+        <button class="btn" id="doneBtn">Home</button>
+        <div id="idleWrap"><div id="idleBar"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="error" class="screen">
+    <div class="panel">
+      <h2>Camera unavailable</h2>
+      <p id="errMsg">Allow camera access and make sure no other app is using it.</p>
+      <button class="btn yellow" id="retryBtn">Try again</button>
+    </div>
+  </section>
+</div>
+
+<div id="hot"></div>
+
+<div id="admin" class="overlay">
+  <pre id="adminInfo"></pre>
+  <div class="lbl mono">CAMERA</div>
+  <select id="adCam"></select>
+  <div class="lbl mono">PHOTOS</div>
+  <div class="row">
+    <button class="btn small yellow" id="adView">View captured photos</button>
+    <button class="btn small" id="adReset">Reset menu loop</button>
+    <button class="btn small" id="adGuest">Guest photos on menu: ON</button>
+  </div>
+  <div class="lbl mono">SYSTEM</div>
+  <div class="row">
+    <button class="btn small" id="adDl">Download all</button>
+    <button class="btn small red" id="adClear">Delete all photos</button>
+    <button class="btn small" id="adPinToggle">Password: ON</button>
+    <button class="btn small" id="adPin">Change password</button>
+    <button class="btn small" id="adFull">Fullscreen</button>
+    <button class="btn small" id="adReload">Reload app</button>
+    <button class="btn small yellow" id="adClose">Close</button>
+  </div>
+</div>
+
+<div id="gal" class="overlay">
+  <div class="galTop">
+    <span id="galInfo" class="mono"></span>
+    <button class="btn small" id="galPrev">‹ Newer</button>
+    <button class="btn small" id="galNext">Older ›</button>
+    <button class="btn small yellow" id="galClose">Close</button>
+  </div>
+  <div id="galGrid"></div>
+</div>
+
+<div id="viewer" class="overlay">
+  <div id="viewPos" class="mono"></div>
+  <div class="viewWrap">
+    <button class="btn vwNav" id="vwPrev" aria-label="Previous photo">‹</button>
+    <img id="viewImg" alt="">
+    <button class="btn vwNav" id="vwNext" aria-label="Next photo">›</button>
+  </div>
+  <div class="row" style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
+    <button class="btn small yellow" id="vwPrint">Print</button>
+    <button class="btn small" id="vwSave">Download</button>
+    <button class="btn small" id="vwBgToggle">Background: ON</button>
+    <button class="btn small red" id="vwDel">Delete</button>
+    <button class="btn small" id="vwClose">Close</button>
+  </div>
+</div>
+<div id="pwModal" class="overlay">
+  <form class="pwBox" id="pwForm" autocomplete="off">
+    <h3 id="pwTitle">Enter Admin Password</h3>
+    <p id="pwSub"></p>
+    <input id="pwInput" class="pwInput" type="password" inputmode="text" placeholder="••••••" autocomplete="new-password">
+    <div class="row" style="display:flex;gap:12px;justify-content:center">
+      <button type="button" class="btn small" id="pwCancel">Cancel</button>
+      <button type="submit" class="btn small yellow" id="pwOk">Confirm</button>
+    </div>
+  </form>
+</div>
+<div id="printArea"><img id="printImg" alt=""></div>
+
+<script>
+'use strict';
+/* ================= CONFIG ================= */
+const CONFIG = {
+  title: 'SEP',
+  subtitle: 'Science for Engineering Program',
+  kicker: 'PHOTO BOOTH',
+  printTitle: 'SEP PHOTO BOOTH',
+  footerText: '',               // last line on the print, empty = today's date
+  countdown: 3,                 // seconds before each shot
+  pauseBetween: 1200,           // ms between shots
+  resultIdleSeconds: 45,        // print page -> menu
+  layoutIdleSeconds: 60,        // layout page -> menu
+  cameraIdleSeconds: 45,        // camera page (before shooting) -> menu
+  reloadWhenIdleHours: 3,       // soft reload on the menu to free memory
+  recentKeep: 24,               // photos kept for the moving menu background
+  adminPin: 'SEP224',           // default admin password (changeable inside admin panel)
+  facing: 'user',               // used only when no camera has been chosen: 'user' = front, 'environment' = rear
+};
+// URL overrides: ?title=SEP&subtitle=Science...&footer=15.12.2026&countdown=3&pin=1234
+(() => {
+  const q = new URLSearchParams(location.search);
+  ['title','subtitle','kicker'].forEach(k => { if (q.has(k)) CONFIG[k] = q.get(k); });
+  if (q.has('footer')) CONFIG.footerText = q.get('footer');
+  if (q.has('pin')) CONFIG.adminPin = q.get('pin');
+  try { const savedPin = localStorage.getItem('sep_admin_pin'); if (savedPin !== null) CONFIG.adminPin = savedPin; } catch (_) {}
+  if (q.has('countdown')) CONFIG.countdown = Math.max(1, Math.min(10, +q.get('countdown') || 3));
+})();
+
+/* ================= LAYOUTS (A5 sheet, 148x210 mm = 1480x2100 units, 10 units per mm) ================= */
+const SW = 1480, SH = 2100, S = 1.18;                       // sheet size, output scale -> 1746 x 2478 px (about 300 dpi)
+const LAYOUTS = [
+  { id:'strip', name:'Strip 2×6″', shots:3, kind:'strip', pw:560, ph:560, sub:'2 strips · 3 photos each (6 slots)' },
+  { id:'grid',  name:'Grid 4×6″',  shots:4, kind:'grid',  pw:657, ph:657, sub:'4 photos · A5 sheet' },
+];
+const FRAMES = {
+  white:     { bg:'#ffffff', ink:'#16264a', sw:'#ffffff' },
+  blueprint: { bg:'#0b3d91', ink:'#ffffff', grid:true, sw:'#0b3d91', swClass:'grid' },
+  yellow:    { bg:'#ffcf1f', ink:'#0a2250', sw:'#ffcf1f' },
+  steel:     { bg:'#cdd7e6', ink:'#16264a', sw:'#cdd7e6' },
+  black:     { bg:'#10131a', ink:'#ffffff', sw:'#10131a' },
+};
+
+// gradient-map lookup tables (shared by the live SVG filter and the captured pixels)
+const STOPS = {
+  blueprint: [[6,30,90],[40,110,210],[235,245,255]],
+  thermal:   [[10,10,60],[90,20,140],[220,40,60],[255,170,20],[255,255,210]],
+};
+function lutFor(stops) {
+  const out = [new Uint8Array(256), new Uint8Array(256), new Uint8Array(256)], n = stops.length - 1;
+  for (let v = 0; v < 256; v++) {
+    const pos = v / 255 * n, i = Math.min(n - 1, Math.floor(pos)), f = pos - i;
+    for (let k = 0; k < 3; k++) out[k][v] = Math.round(stops[i][k] + (stops[i + 1][k] - stops[i][k]) * f);
+  }
+  return out;
+}
+const LUTS = { blueprint: lutFor(STOPS.blueprint), thermal: lutFor(STOPS.thermal) };
+const lumaMap = key => d => { const L = LUTS[key]; for (let i = 0; i < d.length; i += 4) { const g = (d[i]*.3 + d[i+1]*.59 + d[i+2]*.11) | 0; d[i] = L[0][g]; d[i+1] = L[1][g]; d[i+2] = L[2][g]; } };
+
+const FILTERS = {
+  none:      { label:'Normal',    css:'none', sw:'linear-gradient(135deg,#dbe8ff,#9cc0f5)', fn:null },
+  bright:    { label:'Bright',    css:'brightness(1.25) contrast(.96)', sw:'linear-gradient(135deg,#fffbe0,#ffe27a)',
+               fn:d => { for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) d[i+k] = Math.max(0, Math.min(255, (Math.min(255, d[i+k]*1.25) - 128)*.96 + 128)); } },
+  dark:      { label:'Dark',      css:'brightness(.72) contrast(1.15)', sw:'linear-gradient(135deg,#3a4256,#0b0f1a)',
+               fn:d => { for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) d[i+k] = Math.max(0, Math.min(255, (d[i+k]*.72 - 128)*1.15 + 128)); } },
+  bw:        { label:'B&W',       css:'grayscale(1) contrast(1.1)', sw:'linear-gradient(135deg,#fff,#222)',
+               fn:d => { for (let i = 0; i < d.length; i += 4) { const g = d[i]*.3 + d[i+1]*.59 + d[i+2]*.11, v = Math.max(0, Math.min(255, (g-128)*1.1+128)); d[i] = d[i+1] = d[i+2] = v; } } },
+  colorblind:{ label:'Color blind', css:'url(#f-cb)', sw:'linear-gradient(135deg,#c9b458,#4f7fb0)',        // deuteranopia simulation
+               fn:d => { for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i+1], b = d[i+2]; d[i] = .625*r + .375*g; d[i+1] = .7*r + .3*g; d[i+2] = .3*g + .7*b; } } },
+  blueprint: { label:'Blueprint', css:'url(#f-blueprint)', sw:'linear-gradient(135deg,#0a2d77,#6fb0ff)', fn:lumaMap('blueprint') },
+  thermal:   { label:'Thermal',   css:'url(#f-thermal)',   sw:'linear-gradient(135deg,#1a0a50,#d8283c,#ffd23a)', fn:lumaMap('thermal') },
+  vintage:   { label:'Vintage',   css:'sepia(.6) contrast(.95) brightness(1.05)', sw:'linear-gradient(135deg,#e6c79a,#8a5a2c)',
+               fn:d => { for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i+1], b = d[i+2]; d[i] = Math.min(255, r*.393+g*.769+b*.189); d[i+1] = Math.min(255, r*.349+g*.686+b*.168); d[i+2] = Math.min(255, r*.272+g*.534+b*.131); } } },
+  vivid:     { label:'Vivid',     css:'saturate(1.6) contrast(1.1)', sw:'linear-gradient(135deg,#ff3d8b,#33d6ff)',
+               fn:d => { for (let i = 0; i < d.length; i += 4) { const g = d[i]*.3 + d[i+1]*.59 + d[i+2]*.11; for (let k = 0; k < 3; k++) { const v = g + (d[i+k]-g)*1.6; d[i+k] = Math.max(0, Math.min(255, (v-128)*1.1+128)); } } } },
+};
+(function svgFilters() {
+  const tv = (s, k) => s.map(c => (c[k] / 255).toFixed(4)).join(' ');
+  const lum = '0.3 0.59 0.11 0 0  0.3 0.59 0.11 0 0  0.3 0.59 0.11 0 0  0 0 0 1 0';
+  const map = key => `<filter id="f-${key}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${lum}"/><feComponentTransfer>` +
+    ['R','G','B'].map((c, k) => `<feFunc${c} type="table" tableValues="${tv(STOPS[key], k)}"/>`).join('') + `</feComponentTransfer></filter>`;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.style.cssText = 'position:absolute;left:-9px';
+  svg.innerHTML = `<defs><filter id="f-cb" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0.625 0.375 0 0 0  0.7 0.3 0 0 0  0 0.3 0.7 0 0  0 0 0 1 0"/></filter>${map('blueprint')}${map('thermal')}</defs>`;
+  document.body.appendChild(svg);
+})();
+
+let layoutIdx = 0, frameKey = 'white', filterKey = 'none', mirror = false;
+try { mirror = localStorage.getItem('sep_mirror') === 'on'; } catch (_) {}
+const curLayout = () => LAYOUTS[layoutIdx];
+
+/* ================= HELPERS ================= */
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const screens = ['home','layout','camera','result','error'];
+let state = 'boot';   // boot | home | layout | ready | shooting | result | error
+function show(name) {
+  screens.forEach(s => $(s).classList.toggle('on', s === name));
+  $('camera').classList.toggle('busy', state === 'shooting');
+  if (name !== 'camera') $('camera').classList.remove('countdown-fs');
+}
+const guestOn = () => { try { return localStorage.getItem('sep_guest') !== 'off'; } catch (_) { return true; } };
+
+/* ================= MINI A5 PREVIEWS ================= */
+const cells = (n, off = 0) => Array.from({ length:n }, (_, i) => `<i class="ph p${(i + off) % 5}"></i>`).join('');
+function miniHTML(L, off = 0) {
+  if (L.kind === 'strip') { const p = `<div class="piece strip">${cells(3, off)}<b></b></div>`; return `<div class="mini a5 s"><div class="two">${p}${p}</div></div>`; }
+  return `<div class="mini a5 g"><div class="piece grid">${cells(4, off)}<b></b></div></div>`;
+}
+
+/* ================= MENU BACKGROUND: moving photo loop ================= */
+const ICONS = [
+  '<circle cx="24" cy="24" r="7"/><circle cx="24" cy="24" r="14"/><path d="M24 6v6M24 36v6M6 24h6M36 24h6M11 11l4 4M33 33l4 4M37 11l-4 4M15 33l-4 4"/>',
+  '<ellipse cx="24" cy="24" rx="18" ry="7"/><ellipse cx="24" cy="24" rx="18" ry="7" transform="rotate(60 24 24)"/><ellipse cx="24" cy="24" rx="18" ry="7" transform="rotate(120 24 24)"/><circle cx="24" cy="24" r="3" fill="currentColor"/>',
+  '<path d="M17 28c-4-3-5-8-3-12a11 11 0 0 1 20 0c2 4 1 9-3 12v4H17z"/><path d="M19 38h10M21 43h6"/>',
+  '<rect x="14" y="14" width="20" height="20" rx="3"/><path d="M19 8v6M24 8v6M29 8v6M19 34v6M24 34v6M29 34v6M8 19h6M8 24h6M8 29h6M34 19h6M34 24h6M34 29h6"/>',
+];
+function placeholderEl(n) {
+  const d = document.createElement('div'); d.className = 'it';
+  d.style.cssText = 'background:#f4f8ff;padding:7px;display:grid;gap:6px;aspect-ratio:1/2.9';
+  const tones = ['#1b4f9c','#0f3a7d','#2a66bd','#164a8f'];
+  for (let i = 0; i < 4; i++) {
+    d.insertAdjacentHTML('beforeend', `<div style="background:${tones[(i + n) % 4]};border-radius:3px;display:flex;align-items:center;justify-content:center;color:#9fd2ff"><svg viewBox="0 0 48 48" width="46%" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${ICONS[(i + n) % 4]}</svg></div>`);
+  }
+  d.insertAdjacentHTML('beforeend', '<div style="text-align:center;font:700 11px Consolas,monospace;color:#16264a;letter-spacing:.2em;align-self:center">SEP</div>');
+  d.style.gridTemplateRows = '1fr 1fr 1fr 1fr 22px';
+  return d;
+}
+let bgUrls = [], bgToken = 0, bgSig = '';
+async function buildMenuBg() {
+  const my = ++bgToken;
+  let recs = [];
+  if (guestOn()) { try { await pendingRecent; recs = await getRecent(); } catch (_) {} }
+  if (my !== bgToken) return;
+  const vw = innerWidth, vh = innerHeight;
+  const sig = recs.map(r => r.id).join(',') + '|' + vw + 'x' + vh + '|' + guestOn();
+  if (sig === bgSig) return;                                // nothing changed: keep the existing background, no work
+  bgSig = sig;
+  const imgs = recs.map(r => ({ url:URL.createObjectURL(r.blob), ar:r.h / r.w }));
+
+  const a = 14 * Math.PI / 180, need = { w:(vw * Math.cos(a) + vh * Math.sin(a)) * 1.06, h:(vh * Math.cos(a) + vw * Math.sin(a)) * 1.06 };
+  const diag = Math.round(need.h);                          // column height that must be covered
+  const cw = Math.round(Math.max(150, Math.min(250, vw * .17))), gap = 18;
+  const nCols = Math.ceil(need.w / (cw + gap)), rot = $('rot'), rw = nCols * (cw + gap) - gap;
+  const old = bgUrls; bgUrls = imgs.map(i => i.url);
+  rot.style.cssText = `width:${rw}px;height:${diag}px;margin-left:-${rw / 2}px;margin-top:-${diag / 2}px`;
+
+  // pool: guest photos (newest first), mixed with engineering placeholders while there are few photos
+  const pool = []; let ph = 0;
+  if (!imgs.length) for (let i = 0; i < 10; i++) pool.push({ ph:ph++, ar:2.9 });
+  else if (imgs.length < 10) imgs.forEach(im => { pool.push(im); pool.push({ ph:ph++, ar:2.9 }); });
+  else imgs.forEach(im => pool.push(im));
+
+  const frag = document.createDocumentFragment();
+  for (let j = 0; j < nCols; j++) {
+    const col = document.createElement('div'); col.className = 'col'; col.style.width = cw + 'px';
+    let h = 0, k = j * 2, count = 0; const set = [];
+    while (h < diag && count < 12) { const e = pool[k % pool.length]; set.push(e); h += e.ar * cw + gap; k += nCols % 2 ? nCols : nCols + 1; count++; }
+    for (let rep = 0; rep < 2; rep++) set.forEach((e, idx) => {
+      let el;
+      if (e.ph !== undefined) el = placeholderEl(e.ph + idx);
+      else { el = document.createElement('div'); el.className = 'it'; el.style.aspectRatio = `1/${e.ar}`; const im = document.createElement('img'); im.src = e.url; im.alt = ''; im.decoding = 'async'; im.onload = () => { if (im.naturalWidth && im.naturalHeight) el.style.aspectRatio = `${im.naturalWidth}/${im.naturalHeight}`; }; el.appendChild(im); }
+      col.appendChild(el);
+    });
+    const speed = 30 + ((j * 7) % 5) * 5;                   // px/s, varies by column
+    col.style.animationDuration = Math.round(h / speed) + 's';
+    col.style.animationDelay = (-(j * 9) % 30) + 's';
+    frag.appendChild(col);
+  }
+  rot.replaceChildren(frag);
+  old.forEach(u => URL.revokeObjectURL(u));
+}
+
+/* ================= CAMERA (external + built-in, with watchdog) ================= */
+const video = $('cam');
+let stream = null, camStarting = false, lastTime = -1, stallTicks = 0;
+let camId = '', activeId = '', camList = [], knownCams = null;
+try { camId = localStorage.getItem('sep_cam') || ''; } catch (_) {}
+const saveCam = id => { camId = id; try { id ? localStorage.setItem('sep_cam', id) : localStorage.removeItem('sep_cam'); } catch (_) {} };
+const camLabel = d => (d && d.label) ? d.label.replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*/i, '') : 'Camera';
+
+async function refreshCams() {
+  try { camList = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput' && d.deviceId); } catch (_) {}
+  updateCamUI();
+  return camList;
+}
+function updateCamUI() {
+  const cur = camList.find(d => d.deviceId === activeId);
+  $('camBtn').classList.toggle('show', camList.length > 1);
+  $('camName').textContent = camLabel(cur || camList[0]);
+}
+async function startCamera() {
+  if (camStarting) return false;
+  camStarting = true;
+  try {
+    stopCamera();
+    const base = { width:{ideal:1920}, height:{ideal:1080}, frameRate:{ideal:30} };
+    let s = null;
+    if (camId) {                                            // the camera chosen before (e.g. the external one)
+      try { s = await navigator.mediaDevices.getUserMedia({ audio:false, video:{ ...base, deviceId:{ exact:camId } } }); }
+      catch (e) { console.warn('chosen camera not available, using default', e && e.name); saveCam(''); }
+    }
+    if (!s) s = await navigator.mediaDevices.getUserMedia({ audio:false, video:{ ...base, facingMode:CONFIG.facing } });
+    stream = s;
+    stream.getVideoTracks().forEach(t => t.addEventListener('ended', () => { if (state !== 'error') recoverCamera('track ended'); }));
+    video.srcObject = stream;
+    await video.play().catch(() => {});
+    lastTime = -1; stallTicks = 0;
+    const st = stream.getVideoTracks()[0].getSettings(); activeId = st.deviceId || '';
+    await refreshCams();                                    // labels are available now that permission is granted
+    if (knownCams === null) knownCams = new Set(camList.map(d => d.deviceId));
+    return true;
+  } catch (e) {
+    console.warn('camera error', e);
+    $('errMsg').textContent = (e && e.name === 'NotAllowedError')
+      ? 'Camera permission was denied. Allow it in the browser settings, then try again.'
+      : 'Could not open the camera (' + (e && e.name || 'unknown') + '). Check that it is plugged in and not used by another app.';
+    return false;
+  } finally { camStarting = false; }
+}
+function stopCamera() {
+  if (stream) { stream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} }); stream = null; }
+  video.srcObject = null;
+}
+async function switchCamera(id) {                           // choose a specific camera and remember it
+  saveCam(id);
+  let ok = await startCamera();
+  if (!ok) { saveCam(''); ok = await startCamera(); }
+  if (!ok && state !== 'shooting') { state = 'error'; show('error'); }
+  return ok;
+}
+function cycleCamera() {
+  if (camList.length < 2 || state === 'shooting') return;
+  const i = camList.findIndex(d => d.deviceId === activeId);
+  switchCamera(camList[(i + 1) % camList.length].deviceId);
+}
+let recovering = false;
+async function recoverCamera(why) {
+  if (recovering) return;
+  recovering = true;
+  console.warn('recovering camera:', why);
+  try {
+    const ok = await startCamera();
+    if (!ok && state !== 'shooting') { state = 'error'; show('error'); }
+    else if (ok && state === 'error') goHome();
+  } finally { recovering = false; }
+}
+setInterval(() => {                                         // is the video really advancing?
+  if (state === 'boot' || state === 'error' || camStarting || recovering) return;
+  const t = video.currentTime;
+  const dead = !stream || !stream.active || stream.getVideoTracks().every(tr => tr.readyState !== 'live') || video.readyState < 2;
+  if (t === lastTime && !video.paused) stallTicks++; else stallTicks = 0;
+  lastTime = t;
+  if (video.paused && stream) video.play().catch(() => {});
+  if ((dead || stallTicks >= 2) && state !== 'shooting') recoverCamera(dead ? 'dead stream' : 'stalled frames');
+}, 4000);
+// Plug / unplug: a newly connected camera is used automatically; if the active one is removed we fall back to what is left.
+navigator.mediaDevices && navigator.mediaDevices.addEventListener && navigator.mediaDevices.addEventListener('devicechange', async () => {
+  if (camStarting || recovering || state === 'boot') return;
+  const before = knownCams || new Set();
+  await refreshCams();
+  knownCams = new Set(camList.map(d => d.deviceId));
+  if (state === 'shooting') return;
+  const added = camList.filter(d => !before.has(d.deviceId));
+  if (added.length && state !== 'error') { switchCamera(added[0].deviceId); return; }
+  if (state === 'error' || !stream || !stream.active || (activeId && !knownCams.has(activeId))) { if (!knownCams.has(camId)) saveCam(''); recoverCamera('devicechange'); }
+});
+setInterval(() => { if (state === 'error') recoverCamera('auto-retry'); }, 10000);
+
+/* ================= WAKE LOCK ================= */
+let wl = null;
+async function keepAwake() { try { if ('wakeLock' in navigator && !wl) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); } } catch (_) {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepAwake(); if (state !== 'shooting') video.play().catch(() => {}); } });
+
+/* ================= STORAGE =================
+   strips = full-size A5 sheets, thumbs = small copies of ALL photos (for the admin gallery),
+   recent = small copies shown in the moving menu background (resettable) */
+let dbp = null;
+function db() {
+  if (dbp) return dbp;
+  dbp = new Promise((res, rej) => {
+    const r = indexedDB.open('photobooth', 3);
+    r.onupgradeneeded = () => { const d = r.result, t = r.transaction;
+      const strips = d.objectStoreNames.contains('strips') ? t.objectStore('strips') : d.createObjectStore('strips', { keyPath:'id', autoIncrement:true });
+      if (!strips.indexNames.contains('sid')) strips.createIndex('sid', 'sid');
+      if (!d.objectStoreNames.contains('recent')) d.createObjectStore('recent', { keyPath:'id', autoIncrement:true });
+      if (!d.objectStoreNames.contains('thumbs')) d.createObjectStore('thumbs', { keyPath:'sid' }); };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+  return dbp;
+}
+const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const done = t => new Promise((res, rej) => { t.oncomplete = res; t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); });
+let lastSaveError = '';
+async function saveAll(sid, out) {
+  const stEl = $('saveStatus');
+  if (stEl) { stEl.textContent = 'Saving to device...'; stEl.style.color = 'var(--cyan)'; }
+  try {
+    if (!window.indexedDB) throw new Error('IndexedDB unavailable');
+    const d = await db(), t = d.transaction(['strips','thumbs','recent'], 'readwrite'), th = out.thumb;
+    t.objectStore('strips').add({ sid, ts:sid, blob:out.blob });
+    t.objectStore('thumbs').put({ sid, ts:sid, w:th.w, h:th.h, blob:th.blob });
+    t.objectStore('recent').add({ sid, ts:sid, w:th.w, h:th.h, blob:th.blob });
+    await done(t);
+    const t2 = d.transaction('recent', 'readwrite'), st = t2.objectStore('recent'), keys = await req(st.getAllKeys());
+    keys.slice(0, Math.max(0, keys.length - CONFIG.recentKeep)).forEach(k => st.delete(k));
+    await done(t2);
+    lastSaveError = '';
+    if (stEl) { stEl.textContent = 'Saved to device storage.'; stEl.style.color = '#7ef9a9'; }
+    return true;
+  } catch (e) {
+    lastSaveError = (e && e.message) ? e.message : 'Storage write failed';
+    console.warn('save failed', e);
+    if (stEl) { stEl.textContent = 'NOT SAVED: ' + lastSaveError; stEl.style.color = '#ff7b7b'; }
+    return false;
+  }
+}
+let pendingRecent = Promise.resolve();
+const getRecent = async () => { const d = await db(); return (await req(d.transaction('recent').objectStore('recent').getAll())).reverse(); };
+const getThumbs = async () => { const d = await db(); return (await req(d.transaction('thumbs').objectStore('thumbs').getAll())).reverse(); };
+const countPhotos = async () => { const d = await db(); return req(d.transaction('thumbs').objectStore('thumbs').count()); };
+async function getFull(sid) { const d = await db(); const r = await req(d.transaction('strips').objectStore('strips').index('sid').get(sid)); return r && r.blob; }
+async function isPhotoInBg(sid) {
+  const d = await db();
+  const rs = d.transaction('recent').objectStore('recent');
+  const all = await req(rs.getAll());
+  return all.some(r => Number(r.sid) === Number(sid));
+}
+async function setPhotoInBg(sid, enabled) {
+  const d = await db();
+  if (enabled) {
+    const th = await req(d.transaction('thumbs').objectStore('thumbs').get(sid));
+    const full = !th ? await getFull(sid) : null;
+    let blob = th && th.blob, w = th && th.w, h = th && th.h;
+    if (!blob && full) {
+      const bm = await createImageBitmap(full);
+      const tw = 300, tH = Math.round(bm.height * tw / bm.width);
+      const c = document.createElement('canvas'); c.width = tw; c.height = tH;
+      c.getContext('2d').drawImage(bm, 0, 0, tw, tH);
+      blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .72));
+      w = tw; h = tH;
+      c.width = c.height = 0;
+      if (bm.close) bm.close();
+    }
+    if (!blob) return false;
+    const t = d.transaction('recent', 'readwrite');
+    const st = t.objectStore('recent');
+    const existing = await req(st.getAll());
+    if (!existing.some(r => Number(r.sid) === Number(sid))) {
+      st.add({ sid:Number(sid), ts:Number(sid), w:w || 300, h:h || 420, blob });
+    }
+    await done(t);
+    bgSig = '';
+    return true;
+  } else {
+    const t = d.transaction('recent', 'readwrite');
+    const rs = t.objectStore('recent');
+    const all = await req(rs.getAll());
+    all.filter(r => Number(r.sid) === Number(sid)).forEach(r => rs.delete(r.id));
+    await done(t);
+    bgSig = '';
+    return false;
+  }
+}
+async function deletePhoto(sid) {
+  const d = await db(), t = d.transaction(['strips','thumbs','recent'], 'readwrite');
+  const sk = await req(t.objectStore('strips').index('sid').getKey(sid)); if (sk !== undefined) t.objectStore('strips').delete(sk);
+  t.objectStore('thumbs').delete(sid);
+  const rs = t.objectStore('recent'), all = await req(rs.getAll()); all.filter(r => r.sid === sid).forEach(r => rs.delete(r.id));
+  await done(t);
+}
+async function resetLoop() { const d = await db(), t = d.transaction('recent', 'readwrite'); t.objectStore('recent').clear(); await done(t); }
+async function clearAll() { const d = await db(), t = d.transaction(['strips','thumbs','recent'], 'readwrite'); ['strips','thumbs','recent'].forEach(n => t.objectStore(n).clear()); await done(t); }
+
+/* ================= CAPTURE + COMPOSE ================= */
+const CAPS = 1.5;                                           // capture resolution = photo units x 1.5
+const cap = document.createElement('canvas');               // reused
+const capCtx = cap.getContext('2d', { willReadFrequently:true });
+function grabFrame() {
+  const L = curLayout(), vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw || !vh) throw new Error('no video frame');
+  const CW = Math.round(L.pw * CAPS), CH = Math.round(L.ph * CAPS);
+  if (cap.width !== CW || cap.height !== CH) { cap.width = CW; cap.height = CH; }
+  const target = L.pw / L.ph, src = vw / vh;
+  let sw = vw, sh = vh, sx = 0, sy = 0;                     // centre-crop to the layout's photo shape (same crop as the preview)
+  if (src > target) { sw = vh * target; sx = (vw - sw) / 2; } else { sh = vw / target; sy = (vh - sh) / 2; }
+  capCtx.save();
+  if (mirror) { capCtx.translate(CW, 0); capCtx.scale(-1, 1); }
+  capCtx.drawImage(video, sx, sy, sw, sh, 0, 0, CW, CH);
+  capCtx.restore();
+  const f = FILTERS[filterKey];
+  if (f.fn) { const img = capCtx.getImageData(0, 0, CW, CH); f.fn(img.data); capCtx.putImageData(img, 0, 0); }
+  return new Promise((res, rej) => cap.toBlob(b => b ? res(b) : rej(new Error('toBlob')), 'image/jpeg', 0.92));
+}
+
+const FONT = 'Bahnschrift,"Segoe UI",system-ui,sans-serif';
+function gear(x, cx, cy, r, col) {
+  x.save();
+  const teeth = 10;
+  const rOuter = r * 1.02;
+  const rRoot = r * 0.78;
+  const rRimInner = r * 0.56;
+  const rBore = r * 0.22;
+
+  x.fillStyle = col;
+  x.beginPath();
+  for (let i = 0; i < teeth; i++) {
+    const a0 = (i / teeth) * Math.PI * 2;
+    const step = (Math.PI * 2) / teeth;
+    const t1 = a0 + step * 0.16;
+    const t2 = a0 + step * 0.28;
+    const t3 = a0 + step * 0.52;
+    const t4 = a0 + step * 0.64;
+
+    const p0x = cx + Math.cos(a0) * rRoot, p0y = cy + Math.sin(a0) * rRoot;
+    const p1x = cx + Math.cos(t1) * rRoot, p1y = cy + Math.sin(t1) * rRoot;
+    const p2x = cx + Math.cos(t2) * rOuter, p2y = cy + Math.sin(t2) * rOuter;
+    const p3x = cx + Math.cos(t3) * rOuter, p3y = cy + Math.sin(t3) * rOuter;
+    const p4x = cx + Math.cos(t4) * rRoot, p4y = cy + Math.sin(t4) * rRoot;
+
+    if (i === 0) x.moveTo(p0x, p0y); else x.lineTo(p0x, p0y);
+    x.lineTo(p1x, p1y);
+    x.lineTo(p2x, p2y);
+    x.lineTo(p3x, p3y);
+    x.lineTo(p4x, p4y);
+  }
+  x.closePath();
+  // Cut out inner ring & center bore cleanly using evenodd
+  x.moveTo(cx + rRimInner, cy);
+  x.arc(cx, cy, rRimInner, 0, Math.PI * 2, true);
+  x.moveTo(cx + rBore, cy);
+  x.arc(cx, cy, rBore, 0, Math.PI * 2, false);
+  x.fill('evenodd');
+
+  // Subtle precision ring & crosshairs inside the gear
+  x.strokeStyle = col;
+  x.lineWidth = Math.max(1.5, r * 0.05);
+  x.globalAlpha *= 0.45;
+  x.beginPath();
+  x.arc(cx, cy, r * 0.39, 0, Math.PI * 2);
+  x.stroke();
+  x.restore();
+}
+function pieceBase(x, th, x0, y0, w, h) {                   // coloured card (optionally with blueprint grid) + thin cut outline
+  x.save(); x.beginPath(); x.rect(x0, y0, w, h); x.clip();
+  x.fillStyle = th.bg; x.fillRect(x0, y0, w, h);
+  if (th.grid) { x.strokeStyle = 'rgba(255,255,255,.13)'; x.lineWidth = 1; x.beginPath(); for (let i = 20; i < w; i += 20) { x.moveTo(x0 + i, y0); x.lineTo(x0 + i, y0 + h); } for (let j = 20; j < h; j += 20) { x.moveTo(x0, y0 + j); x.lineTo(x0 + w, y0 + j); } x.stroke(); }
+  x.restore();
+  x.strokeStyle = '#c3cde0'; x.lineWidth = 2; x.strokeRect(x0, y0, w, h);
+}
+function pieceFooter(x, th, x0, w, top, bottom, t) {         // blank area at the bottom of every card: icon + 3 lines of text, centred
+  const cx = x0 + w / 2, cy = (top + bottom) / 2 + 18 * t;
+  x.save(); x.globalAlpha = .28; x.fillStyle = th.ink; x.fillRect(x0 + 40 * t, top + 22 * t, w - 80 * t, 2); x.restore();
+  x.fillStyle = th.ink; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  x.globalAlpha = .9; gear(x, cx, cy - 92 * t, 46 * t, th.ink); x.globalAlpha = 1;
+  x.font = `800 ${40 * t}px ${FONT}`; x.fillText(CONFIG.printTitle, cx, cy + 26 * t);
+  x.font = `600 ${22 * t}px ${FONT}`; x.fillText(CONFIG.subtitle, cx, cy + 64 * t);
+  x.font = `400 ${22 * t}px ${FONT}`; x.fillText(CONFIG.footerText || new Date().toLocaleDateString('en-GB'), cx, cy + 98 * t);
+}
+async function composeLayout(L, blobs) {
+  const th = FRAMES[frameKey], bm = await Promise.all(blobs.map(b => createImageBitmap(b)));
+  const c = document.createElement('canvas'); c.width = Math.round(SW * S); c.height = Math.round(SH * S);
+  const x = c.getContext('2d'); x.scale(S, S);
+  try {
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, SW, SH);        // white paper
+    if (L.kind === 'strip') {                                 // two strips side by side fitting full A5 sheet with minimal outer margin
+      const w = 698, h = 2016, y0 = 42, xs = [24, 758], padX = (w - L.pw) / 2, padY = 26, gap = 18;
+      xs.forEach(x0 => {
+        pieceBase(x, th, x0, y0, w, h);
+        bm.forEach((b, i) => x.drawImage(b, x0 + padX, y0 + padY + i * (L.ph + gap), L.pw, L.ph));
+        pieceFooter(x, th, x0, w, y0 + padY + 3 * L.ph + 2 * gap, y0 + h, 1);
+      });
+      x.save();
+      const midX = SW / 2;
+      x.strokeStyle = '#1b4f9c'; x.lineWidth = 5; x.setLineDash([22, 14]);
+      x.beginPath(); x.moveTo(midX, 44); x.lineTo(midX, SH - 44); x.stroke();
+      x.setLineDash([]);
+      x.fillStyle = '#1b4f9c'; x.font = `700 26px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText('✂', midX, 22);
+      x.fillText('✂', midX, SH - 22);
+      x.restore();
+    } else {                                                  // one full-sheet A5 card with minimal outer margin: 2x2 square photos + footer
+      const w = 1408, h = 2028, x0 = 36, y0 = 36, pad = 36, gap = 22;
+      pieceBase(x, th, x0, y0, w, h);
+      bm.forEach((b, i) => x.drawImage(b, x0 + pad + (i % 2) * (L.pw + gap), y0 + pad + Math.floor(i / 2) * (L.ph + gap), L.pw, L.ph));
+      pieceFooter(x, th, x0, w, y0 + pad + 2 * L.ph + gap, y0 + h, 1.45);
+    }
+    const blob = await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('compose')), 'image/jpeg', 0.92));
+    const tw = 300, tH = Math.round(c.height * tw / c.width), t = document.createElement('canvas'); t.width = tw; t.height = tH;
+    t.getContext('2d').drawImage(c, 0, 0, tw, tH);
+    const tb = await new Promise(r => t.toBlob(r, 'image/jpeg', .72)); t.width = t.height = 0;
+    return { blob, thumb:{ w:tw, h:tH, blob:tb } };
+  } finally { bm.forEach(b => b.close && b.close()); c.width = c.height = 0; }
+}
+
+/* ================= LAYOUT PAGE ================= */
+function renderCarousel() {
+  const box = $('carousel'), n = LAYOUTS.length, all = n <= 3;
+  box.innerHTML = '';
+  $('prevL').style.visibility = $('nextL').style.visibility = all ? 'hidden' : 'visible';
+  $('dots').style.display = all ? 'none' : 'flex';
+  const pos = all ? LAYOUTS.map((_, i) => [i, 'all']) : [[-1, 'side l'], [0, 'center'], [1, 'side r']];
+  pos.forEach(([off, cls]) => {
+    const i = all ? off : (layoutIdx + off + n) % n, L = LAYOUTS[i];
+    const b = document.createElement('button'); b.className = 'card ' + cls;
+    b.innerHTML = miniHTML(L, i) + `<span class="name">${L.name}</span><span class="sub mono">${L.sub}</span>`;
+    b.onclick = () => { if (Date.now() < swipedAt + 350) return; layoutIdx = i; chooseLayout(); };
+    box.appendChild(b);
+  });
+  box.style.setProperty('--frame', FRAMES[frameKey].bg);
+  $('dots').innerHTML = LAYOUTS.map((_, i) => `<i class="${i === layoutIdx ? 'on' : ''}"></i>`).join('');
+}
+function moveLayout(d) { layoutIdx = (layoutIdx + d + LAYOUTS.length) % LAYOUTS.length; renderCarousel(); armIdle(); }
+let swipedAt = 0, sx0 = null;
+$('carousel').addEventListener('pointerdown', e => { sx0 = e.clientX; });
+window.addEventListener('pointerup', e => { if (sx0 !== null && Math.abs(e.clientX - sx0) > 60 && LAYOUTS.length > 3) { swipedAt = Date.now(); moveLayout(e.clientX < sx0 ? 1 : -1); } sx0 = null; });
+function renderSwatches() {
+  const box = $('swatches'); box.innerHTML = '';
+  for (const k in FRAMES) {
+    const b = document.createElement('button'); b.className = 'sw ' + (FRAMES[k].swClass || '') + (k === frameKey ? ' sel' : ''); b.style.backgroundColor = FRAMES[k].sw; b.setAttribute('aria-label', k);
+    b.onclick = () => { frameKey = k; renderSwatches(); renderCarousel(); armIdle(); };
+    box.appendChild(b);
+  }
+}
+
+/* ================= CAMERA PAGE UI ================= */
+function renderStyles() {
+  const box = $('styles'); box.innerHTML = '';
+  for (const k in FILTERS) {
+    const b = document.createElement('button'); b.className = 'sty' + (k === filterKey ? ' sel' : '');
+    b.innerHTML = `<i style="background:${FILTERS[k].sw}"></i><span>${FILTERS[k].label}</span>`;
+    b.onclick = () => { filterKey = k; video.style.filter = FILTERS[k].css; renderStyles(); armIdle(); };
+    box.appendChild(b);
+  }
+}
+function applyMirror() { video.style.transform = mirror ? 'scaleX(-1)' : 'none'; $('mirrorBtn').textContent = 'Mirror: ' + (mirror ? 'ON' : 'OFF'); $('mirrorBtn').classList.toggle('on', mirror); }
+$('mirrorBtn').onclick = () => { mirror = !mirror; try { localStorage.setItem('sep_mirror', mirror ? 'on' : 'off'); } catch (_) {} applyMirror(); armIdle(); };
+$('fsBtn').onclick = () => { const d = document.documentElement; try { document.fullscreenElement ? document.exitFullscreen() : (d.requestFullscreen || d.webkitRequestFullscreen || (() => {})).call(d); } catch (_) {} };
+$('camBtn').onclick = () => { cycleCamera(); armIdle(); };
+
+/* ================= FLOW ================= */
+let session = 0, resultUrl = null, resultBlob = null, idleTimer = null, idleRaf = null;
+function armIdle() {
+  clearTimeout(idleTimer);
+  const sec = state === 'layout' ? CONFIG.layoutIdleSeconds : state === 'ready' ? CONFIG.cameraIdleSeconds : 0;
+  if (sec) idleTimer = setTimeout(() => { if (state === 'layout' || state === 'ready') goHome(); }, sec * 1000);
+}
+document.addEventListener('pointerdown', () => { if (state === 'layout' || state === 'ready') armIdle(); });
+
+function goHome() {
+  session++;
+  clearTimeout(idleTimer); cancelAnimationFrame(idleRaf);
+  if (resultUrl) { URL.revokeObjectURL(resultUrl); resultUrl = null; }
+  $('resultImg').removeAttribute('src'); resultBlob = null;
+  layoutIdx = 0; frameKey = 'white'; filterKey = 'none'; video.style.filter = 'none';
+  state = 'home'; show('home');
+  buildMenuBg();
+}
+function goLayout() {
+  if (state !== 'home') return;
+  renderSwatches(); renderCarousel();
+  state = 'layout'; show('layout'); armIdle();
+}
+function chooseLayout() {
+  const L = curLayout();
+  $('camFrame').style.setProperty('--ar', (L.pw / L.ph).toFixed(4));   // preview has the same shape as the photo
+  $('taken').textContent = '0'; $('total').textContent = L.shots;
+  renderStyles(); applyMirror(); updateCamUI();
+  state = 'ready'; show('camera'); armIdle();
+}
+
+async function startSession() {
+  if (state !== 'ready' && state !== 'result') return;
+  const my = ++session, L = curLayout();
+  clearTimeout(idleTimer); cancelAnimationFrame(idleRaf);
+  keepAwake();
+  if (!stream || !stream.active || video.readyState < 2) {
+    const ok = await startCamera();
+    if (!ok) { state = 'error'; show('error'); return; }
+  }
+  $('camFrame').style.setProperty('--ar', (L.pw / L.ph).toFixed(4));
+  $('taken').textContent = '0'; $('total').textContent = L.shots;
+  renderStyles(); applyMirror();
+  state = 'shooting'; show('camera');
+  const shots = [];
+  try {
+    for (let i = 0; i < L.shots; i++) {
+      $('taken').textContent = i + 1;
+      $('camera').classList.add('countdown-fs');
+      for (let s = CONFIG.countdown; s > 0; s--) {
+        const el = $('count'); el.textContent = s;
+        el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+        await sleep(1000);
+        if (my !== session) return;
+      }
+      $('count').textContent = '';
+      shots.push(await grabFrame());
+      $('taken').textContent = shots.length;
+      const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+      await sleep(i < L.shots - 1 ? CONFIG.pauseBetween : 350);   // short flash after the last shot, then straight to the result
+      if (my !== session) return;
+    }
+    $('camera').classList.remove('countdown-fs');
+    const out = await composeLayout(L, shots);
+    if (my !== session) return;
+    resultBlob = out.blob; resultUrl = URL.createObjectURL(out.blob);
+    $('resultImg').src = resultUrl;
+    state = 'result'; show('result'); armResultTimer();
+    const sid = Date.now();                                  // saving happens AFTER the result is on screen, so it never delays the page
+    pendingRecent = sleep(400).then(() => saveAll(sid, out));
+  } catch (e) {
+    $('camera').classList.remove('countdown-fs');
+    console.error('session failed', e);
+    goHome();
+    recoverCamera('session error');
+  }
+}
+function armResultTimer() {
+  const total = CONFIG.resultIdleSeconds * 1000, t0 = performance.now(), bar = $('idleBar');
+  const tick = () => {
+    if (state !== 'result') return;
+    const p = Math.max(0, 1 - (performance.now() - t0) / total);
+    bar.style.transform = `scaleX(${p})`;
+    if (p <= 0) goHome(); else idleRaf = requestAnimationFrame(tick);
+  };
+  cancelAnimationFrame(idleRaf); tick();
+}
+$('result').addEventListener('pointerdown', () => { if (state === 'result') armResultTimer(); });
+function download(blob, name) {
+  const u = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 5000);
+}
+function printUrl(url) { $('printImg').src = url; setTimeout(() => window.print(), 150); }
+$('startBtn0').onclick = goLayout;
+$('layBack').onclick = goHome;
+$('prevL').onclick = () => moveLayout(-1);
+$('nextL').onclick = () => moveLayout(1);
+$('camBack').onclick = () => { if (state === 'ready') { state = 'layout'; show('layout'); armIdle(); } };
+$('startBtn').onclick = startSession;
+$('againBtn').onclick = () => { state = 'ready'; startSession(); };
+$('doneBtn').onclick = goHome;
+$('saveBtn').onclick = () => resultBlob && download(resultBlob, `sep-photobooth-${Date.now()}.jpg`);
+$('printBtn').onclick = () => { if (resultUrl) printUrl(resultUrl); };
+$('retryBtn').onclick = () => recoverCamera('manual retry');
+
+/* ================= ADMIN (hold the top-right corner for 2 seconds) ================= */
+let holdT = null;
+const hot = $('hot');
+hot.addEventListener('pointerdown', () => { holdT = setTimeout(openAdmin, 2000); });
+['pointerup','pointerleave','pointercancel'].forEach(ev => hot.addEventListener(ev, () => clearTimeout(holdT)));
+function askPassword(title, sub = '', allowEmpty = false) {
+  return new Promise(resolve => {
+    const modal = $('pwModal'), form = $('pwForm'), inp = $('pwInput'), cancel = $('pwCancel');
+    $('pwTitle').textContent = title;
+    $('pwSub').textContent = sub;
+    $('pwSub').style.display = sub ? 'block' : 'none';
+    inp.value = '';
+    modal.classList.add('on');
+    setTimeout(() => inp.focus(), 40);
+    const cleanup = val => {
+      modal.classList.remove('on');
+      form.onsubmit = null;
+      cancel.onclick = null;
+      modal.onclick = null;
+      inp.onkeydown = null;
+      resolve(val);
+    };
+    form.onsubmit = e => {
+      e.preventDefault();
+      if (!allowEmpty && !inp.value) { inp.focus(); return; }
+      cleanup(inp.value);
+    };
+    cancel.onclick = () => cleanup(null);
+    modal.onclick = e => { if (e.target === modal) cleanup(null); };
+    inp.onkeydown = e => { if (e.key === 'Escape') cleanup(null); };
+  });
+}
+async function openAdmin() {
+  const curPin = CONFIG.adminPin;
+  if (curPin) {
+    const entered = await askPassword('Enter Admin Password');
+    if (entered === null) return;
+    if (entered !== curPin) { alert('Incorrect password'); return; }
+  }
+  let n = 0, mb = '?'; try { n = await countPhotos(); const e = await navigator.storage.estimate(); mb = (e.usage / 1048576).toFixed(1); } catch (_) {}
+  $('adminInfo').textContent = `Saved photos : ${n}\nStorage used : ${mb} MB\nUptime       : ${(performance.now() / 3600000).toFixed(1)} h\nCamera       : ${stream && stream.active ? 'live' : 'down'}\nLast save    : ${lastSaveError ? 'FAILED (' + lastSaveError + ')' : 'OK'}`;
+  $('adView').textContent = `View all captured photos (${n})`;
+  $('adDl').textContent = `Download all (${n})`;
+  $('adGuest').textContent = 'Guest photos on menu: ' + (guestOn() ? 'ON' : 'OFF');
+  syncPinToggle();
+  await refreshCams();
+  const sel = $('adCam'); sel.innerHTML = '';
+  camList.forEach((d, i) => { const o = document.createElement('option'); o.value = d.deviceId; o.textContent = camLabel(d) + (i === 0 ? '' : '') || ('Camera ' + (i + 1)); if (d.deviceId === activeId) o.selected = true; sel.appendChild(o); });
+  if (!camList.length) sel.innerHTML = '<option>No camera found</option>';
+  $('admin').classList.add('on');
+}
+function syncPinToggle() {
+  const on = !!CONFIG.adminPin;
+  const b = $('adPinToggle');
+  b.textContent = on ? 'Use password: ON' : 'Use password: OFF';
+  b.classList.toggle('on', on);
+}
+$('adPinToggle').onclick = async () => {
+  if (CONFIG.adminPin) {
+    try { localStorage.setItem('sep_admin_pin_saved', CONFIG.adminPin); } catch (_) {}
+    CONFIG.adminPin = '';
+    try { localStorage.setItem('sep_admin_pin', ''); } catch (_) {}
+    syncPinToggle();
+  } else {
+    let saved = '';
+    try { saved = localStorage.getItem('sep_admin_pin_saved') || ''; } catch (_) {}
+    if (!saved) saved = 'SEP224';
+    CONFIG.adminPin = saved;
+    try { localStorage.setItem('sep_admin_pin', saved); } catch (_) {}
+    syncPinToggle();
+  }
+};
+$('adCam').onchange = e => { if (e.target.value) switchCamera(e.target.value); };
+$('adPin').onclick = async () => {
+  const nextPin = await askPassword('New Admin Password', 'Leave blank and press Confirm to disable password', true);
+  if (nextPin === null) return;
+  CONFIG.adminPin = nextPin;
+  try {
+    localStorage.setItem('sep_admin_pin', nextPin);
+    if (nextPin) localStorage.setItem('sep_admin_pin_saved', nextPin);
+  } catch (_) {}
+  syncPinToggle();
+  alert(nextPin ? 'Admin password updated.' : 'Admin password disabled.');
+};
+$('adClose').onclick = () => $('admin').classList.remove('on');
+$('adGuest').onclick = () => { try { localStorage.setItem('sep_guest', guestOn() ? 'off' : 'on'); } catch (_) {} $('adGuest').textContent = 'Guest photos on menu: ' + (guestOn() ? 'ON' : 'OFF'); buildMenuBg(); };
+$('adReset').onclick = async () => { if (confirm('Reset the moving menu background to the default pictures?\nThe captured photos stay saved.')) { await resetLoop(); buildMenuBg(); } };
+$('adFull').onclick = () => { const d = document.documentElement; (d.requestFullscreen || d.webkitRequestFullscreen || (() => {})).call(d); };
+$('adReload').onclick = () => location.reload();
+$('adDl').onclick = async () => {
+  const d = await db(), keys = await req(d.transaction('strips').objectStore('strips').getAllKeys());
+  for (const k of keys) { const r = await req(d.transaction('strips').objectStore('strips').get(k)); download(r.blob, `sep-photo-${r.sid || k}.jpg`); await sleep(400); }
+};
+$('adClear').onclick = async () => { if (confirm('Delete ALL saved photos from this device?')) { await clearAll(); $('admin').classList.remove('on'); buildMenuBg(); } };
+
+/* ---- captured photos gallery ---- */
+let galUrls = [], galPage = 0, galAll = [], viewSid = null, viewUrl = null;
+const PAGE = 500;
+async function openGallery(page = 0) {
+  galAll = await getThumbs();
+  galPage = Math.max(0, Math.min(page, Math.max(0, Math.ceil(galAll.length / PAGE) - 1)));
+  galUrls.forEach(u => URL.revokeObjectURL(u)); galUrls = [];
+  const grid = $('galGrid'); grid.innerHTML = '';
+  $('galInfo').textContent = galAll.length ? `${galAll.length} photos · page ${galPage + 1}/${Math.ceil(galAll.length / PAGE)}` : 'No photos yet';
+  galAll.slice(galPage * PAGE, galPage * PAGE + PAGE).forEach(r => {
+    const u = URL.createObjectURL(r.blob); galUrls.push(u);
+    const f = document.createElement('figure'), im = document.createElement('img');
+    im.src = u; im.alt = ''; f.appendChild(im); f.insertAdjacentHTML('beforeend', new Date(r.sid).toLocaleString('en-GB', { dateStyle:'short', timeStyle:'short' }));
+    f.onclick = () => openViewer(r.sid);
+    grid.appendChild(f);
+  });
+  $('galPrev').style.visibility = galPage > 0 ? 'visible' : 'hidden';
+  $('galNext').style.visibility = (galPage + 1) * PAGE < galAll.length ? 'visible' : 'hidden';
+  $('gal').classList.add('on');
+}
+$('adView').onclick = () => openGallery(0);
+$('galPrev').onclick = () => openGallery(galPage - 1);
+$('galNext').onclick = () => openGallery(galPage + 1);
+$('galClose').onclick = () => { $('gal').classList.remove('on'); galUrls.forEach(u => URL.revokeObjectURL(u)); galUrls = []; $('galGrid').innerHTML = ''; buildMenuBg(); };
+function syncViewerBgBtn(inBg) {
+  const b = $('vwBgToggle');
+  if (!b) return;
+  b.textContent = inBg ? 'Run in background: ON' : 'Run in background: OFF';
+  b.classList.toggle('on', !!inBg);
+}
+function syncViewerNav() {
+  const idx = galAll.findIndex(r => Number(r.sid) === Number(viewSid));
+  $('vwPrev').disabled = idx <= 0;
+  $('vwNext').disabled = idx < 0 || idx >= galAll.length - 1;
+  $('viewPos').textContent = idx >= 0 ? `${idx + 1} / ${galAll.length} · ${new Date(viewSid).toLocaleString('en-GB', { dateStyle:'short', timeStyle:'short' })}` : '';
+}
+function stepViewer(delta) {
+  const idx = galAll.findIndex(r => Number(r.sid) === Number(viewSid));
+  const next = galAll[idx + delta];
+  if (next) openViewer(next.sid);
+}
+$('vwPrev').onclick = () => stepViewer(-1);
+$('vwNext').onclick = () => stepViewer(1);
+window.addEventListener('keydown', e => {
+  if (!$('viewer').classList.contains('on')) return;
+  if (e.key === 'ArrowLeft') stepViewer(-1);
+  else if (e.key === 'ArrowRight') stepViewer(1);
+  else if (e.key === 'Escape') $('vwClose').click();
+});
+let vwSwipeX = null;
+$('viewImg').addEventListener('pointerdown', e => { vwSwipeX = e.clientX; });
+$('viewImg').addEventListener('pointerup', e => {
+  if (vwSwipeX !== null && Math.abs(e.clientX - vwSwipeX) > 50) stepViewer(e.clientX < vwSwipeX ? 1 : -1);
+  vwSwipeX = null;
+});
+async function openViewer(sid) {
+  const blob = await getFull(sid); if (!blob) return;
+  viewSid = sid; if (viewUrl) URL.revokeObjectURL(viewUrl); viewUrl = URL.createObjectURL(blob);
+  $('viewImg').src = viewUrl;
+  syncViewerNav();
+  syncViewerBgBtn(await isPhotoInBg(sid));
+  $('viewer').classList.add('on');
+}
+$('vwBgToggle').onclick = async () => {
+  if (!viewSid) return;
+  const cur = await isPhotoInBg(viewSid);
+  const next = await setPhotoInBg(viewSid, !cur);
+  syncViewerBgBtn(next);
+  if (state === 'home') buildMenuBg();
+};
+$('vwClose').onclick = () => { $('viewer').classList.remove('on'); $('viewImg').removeAttribute('src'); if (viewUrl) { URL.revokeObjectURL(viewUrl); viewUrl = null; } };
+$('vwPrint').onclick = () => viewUrl && printUrl(viewUrl);
+$('vwSave').onclick = async () => { const b = await getFull(viewSid); if (b) download(b, `sep-photo-${viewSid}.jpg`); };
+$('vwDel').onclick = async () => { if (confirm('Delete this photo from the booth (also from the menu loop)?')) { const s = viewSid; $('vwClose').click(); await deletePhoto(s); openGallery(galPage); } };
+
+/* ================= KIOSK HARDENING ================= */
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('dblclick', e => e.preventDefault());
+window.addEventListener('keydown', e => { if (e.key === 'F5') e.preventDefault(); });
+window.addEventListener('error', e => console.error('window error', e.message));
+window.addEventListener('unhandledrejection', e => console.error('unhandled', e.reason));
+setInterval(() => { if (state === 'home' && performance.now() > CONFIG.reloadWhenIdleHours * 3600000) location.reload(); }, 60000);
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+/* ================= BOOT ================= */
+(async function boot() {
+  document.title = CONFIG.title + ' ' + CONFIG.kicker;
+  $('title').textContent = CONFIG.title; $('subtitle').textContent = CONFIG.subtitle; $('kicker').textContent = CONFIG.kicker;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    $('errMsg').textContent = 'This page needs HTTPS (or localhost) to use the camera.';
+    state = 'error'; show('error'); return;
+  }
+  keepAwake();
+  const ok = await startCamera();
+  if (ok) goHome(); else { state = 'error'; show('error'); }
+  let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (state === 'home') buildMenuBg(); }, 400); });
+})();
+</script>
+</body>
+</html>

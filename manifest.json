@@ -1,0 +1,10 @@
+{
+  "name": "SEP Photobooth",
+  "short_name": "SEP",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#071d45",
+  "theme_color": "#071d45",
+  "icons": []
+}
