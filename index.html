@@ -164,6 +164,7 @@
 'use strict';
 /* ================= CONFIG ================= */
 const CONFIG = {
+  version: '3.0',
   title: 'SEP',
   subtitle: 'Science for Engineering Program',
   kicker: 'PHOTO BOOTH',
@@ -320,8 +321,21 @@ async function buildMenuBg() {
     while (h < diag && count < 12) { const e = pool[k % pool.length]; set.push(e); h += e.ar * cw + gap; k += nCols % 2 ? nCols : nCols + 1; count++; }
     for (let rep = 0; rep < 2; rep++) set.forEach((e, idx) => {
       let el;
-      if (e.ph !== undefined) el = placeholderEl(e.ph + idx);
-      else { el = document.createElement('div'); el.className = 'it'; el.style.aspectRatio = `1/${e.ar}`; const im = document.createElement('img'); im.src = e.url; im.alt = ''; im.decoding = 'async'; im.onload = () => { if (im.naturalWidth && im.naturalHeight) el.style.aspectRatio = `${im.naturalWidth}/${im.naturalHeight}`; }; el.appendChild(im); }
+      if (e.ph !== undefined) {
+        el = placeholderEl(e.ph + idx);
+      } else {
+        el = document.createElement('div');
+        el.className = 'it';
+        el.style.aspectRatio = `1/${e.ar}`;
+        const im = document.createElement('img');
+        im.src = e.url;
+        im.alt = '';
+        im.decoding = 'async';
+        im.onload = () => {
+          if (im.naturalWidth && im.naturalHeight) el.style.aspectRatio = `${im.naturalWidth}/${im.naturalHeight}`;
+        };
+        el.appendChild(im);
+      }
       col.appendChild(el);
     });
     const speed = 30 + ((j * 7) % 5) * 5;                   // px/s, varies by column
@@ -987,7 +1001,7 @@ async function openAdmin() {
     if (entered !== curPin) { alert('Incorrect password'); return; }
   }
   let n = 0, mb = '?'; try { n = await countPhotos(); const e = await navigator.storage.estimate(); mb = (e.usage / 1048576).toFixed(1); } catch (_) {}
-  $('adminInfo').textContent = `Saved photos : ${n}\nStorage used : ${mb} MB\nUptime       : ${(performance.now() / 3600000).toFixed(1)} h\nCamera       : ${stream && stream.active ? 'live' : 'down'}\nLast save    : ${lastSaveError ? 'FAILED (' + lastSaveError + ')' : 'OK'}`;
+  $('adminInfo').textContent = `Version      : ${CONFIG.version}\nSaved photos : ${n}\nStorage used : ${mb} MB\nUptime       : ${(performance.now() / 3600000).toFixed(1)} h\nCamera       : ${stream && stream.active ? 'live' : 'down'}\nLast save    : ${lastSaveError ? 'FAILED (' + lastSaveError + ')' : 'OK'}`;
   $('adView').textContent = `View all captured photos (${n})`;
   $('adDl').textContent = `Download all (${n})`;
   $('adGuest').textContent = 'Guest photos on menu: ' + (guestOn() ? 'ON' : 'OFF');
