@@ -185,11 +185,11 @@ const CONFIG = {
   if (q.has('countdown')) CONFIG.countdown = Math.max(1, Math.min(10, +q.get('countdown') || 3));
 })();
 
-/* ================= LAYOUTS (A5 sheet, 148x210 mm = 1480x2100 units, 10 units per mm) ================= */
-const SW = 1480, SH = 2100, S = 1.18;                       // sheet size, output scale -> 1746 x 2478 px (about 300 dpi)
+/* ================= LAYOUTS (4x6 in sheet, 101.6x152.4 mm = 1016x1524 units, 10 units per mm) ================= */
+const SW = 1016, SH = 1524, S = 1.18;                       // sheet size, output scale -> 1199 x 1798 px (about 300 dpi)
 const LAYOUTS = [
-  { id:'strip', name:'Strip 2×6″', shots:3, kind:'strip', pw:560, ph:560, sub:'2 strips · 3 photos each (6 slots)' },
-  { id:'grid',  name:'Grid 4×6″',  shots:4, kind:'grid',  pw:657, ph:657, sub:'4 photos · A5 sheet' },
+  { id:'strip', name:'Strip 2×6″', shots:3, kind:'strip', pw:440, ph:440, sub:'2 strips · 3 photos each (6 slots)' },
+  { id:'grid',  name:'Grid 4×6″',  shots:4, kind:'grid',  pw:452, ph:452, sub:'4 photos · 4×6 sheet' },
 ];
 const FRAMES = {
   white:     { bg:'#ffffff', ink:'#16264a', sw:'#ffffff' },
@@ -259,7 +259,7 @@ function show(name) {
 }
 const guestOn = () => { try { return localStorage.getItem('sep_guest') !== 'off'; } catch (_) { return true; } };
 
-/* ================= MINI A5 PREVIEWS ================= */
+/* ================= MINI 4x6 PREVIEWS ================= */
 const cells = (n, off = 0) => Array.from({ length:n }, (_, i) => `<i class="ph p${(i + off) % 5}"></i>`).join('');
 function miniHTML(L, off = 0) {
   if (L.kind === 'strip') { const p = `<div class="piece strip">${cells(3, off)}<b></b></div>`; return `<div class="mini a5 s"><div class="two">${p}${p}</div></div>`; }
@@ -431,7 +431,7 @@ async function keepAwake() { try { if ('wakeLock' in navigator && !wl) { wl = aw
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepAwake(); if (state !== 'shooting') video.play().catch(() => {}); } });
 
 /* ================= STORAGE =================
-   strips = full-size A5 sheets, thumbs = small copies of ALL photos (for the admin gallery),
+   strips = full-size 4x6 sheets, thumbs = small copies of ALL photos (for the admin gallery),
    recent = small copies shown in the moving menu background (resettable) */
 let dbp = null;
 function db() {
@@ -607,8 +607,16 @@ function pieceBase(x, th, x0, y0, w, h) {                   // coloured card (op
   x.restore();
   x.strokeStyle = '#c3cde0'; x.lineWidth = 2; x.strokeRect(x0, y0, w, h);
 }
-function pieceFooter(x, th, x0, w, top, bottom, t) {         // blank area at the bottom of every card: icon + 3 lines of text, centred
+function pieceFooter(x, th, x0, w, top, bottom, t, compact) {         // blank area at the bottom of every card: icon + 3 lines of text, centred
   const cx = x0 + w / 2, cy = (top + bottom) / 2 + 18 * t;
+  if (compact) {                                              // small footer for the narrow 2x6 strips: gear + title + date
+    const m = (top + bottom) / 2;
+    x.fillStyle = th.ink; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+    x.globalAlpha = .9; gear(x, cx, m - 34, 22, th.ink); x.globalAlpha = 1;
+    x.font = `800 26px ${FONT}`; x.fillText(CONFIG.printTitle, cx, m + 12);
+    x.font = `400 17px ${FONT}`; x.fillText(CONFIG.footerText || new Date().toLocaleDateString('en-GB'), cx, m + 38);
+    return;
+  }
   x.save(); x.globalAlpha = .28; x.fillStyle = th.ink; x.fillRect(x0 + 40 * t, top + 22 * t, w - 80 * t, 2); x.restore();
   x.fillStyle = th.ink; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
   x.globalAlpha = .9; gear(x, cx, cy - 92 * t, 46 * t, th.ink); x.globalAlpha = 1;
@@ -622,27 +630,27 @@ async function composeLayout(L, blobs) {
   const x = c.getContext('2d'); x.scale(S, S);
   try {
     x.fillStyle = '#ffffff'; x.fillRect(0, 0, SW, SH);        // white paper
-    if (L.kind === 'strip') {                                 // two strips side by side fitting full A5 sheet with minimal outer margin
-      const w = 698, h = 2016, y0 = 42, xs = [24, 758], padX = (w - L.pw) / 2, padY = 26, gap = 18;
+    if (L.kind === 'strip') {                                 // two strips side by side fitting full 4x6 sheet with minimal outer margin
+      const w = 508, h = 1524, y0 = 0, xs = [0, 508], padX = (w - L.pw) / 2, padY = 24, gap = 14;
       xs.forEach(x0 => {
         pieceBase(x, th, x0, y0, w, h);
         bm.forEach((b, i) => x.drawImage(b, x0 + padX, y0 + padY + i * (L.ph + gap), L.pw, L.ph));
-        pieceFooter(x, th, x0, w, y0 + padY + 3 * L.ph + 2 * gap, y0 + h, 1);
+        pieceFooter(x, th, x0, w, y0 + padY + 3 * L.ph + 2 * gap, y0 + h, 1, true);
       });
       x.save();
       const midX = SW / 2;
-      x.strokeStyle = '#1b4f9c'; x.lineWidth = 5; x.setLineDash([22, 14]);
-      x.beginPath(); x.moveTo(midX, 44); x.lineTo(midX, SH - 44); x.stroke();
+      x.strokeStyle = '#1b4f9c'; x.lineWidth = 3; x.setLineDash([14, 10]);
+      x.beginPath(); x.moveTo(midX, 28); x.lineTo(midX, SH - 28); x.stroke();
       x.setLineDash([]);
-      x.fillStyle = '#1b4f9c'; x.font = `700 26px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.fillText('✂', midX, 22);
-      x.fillText('✂', midX, SH - 22);
+      x.fillStyle = '#1b4f9c'; x.font = `700 20px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText('✂', midX, 13);
+      x.fillText('✂', midX, SH - 13);
       x.restore();
-    } else {                                                  // one full-sheet A5 card with minimal outer margin: 2x2 square photos + footer
-      const w = 1408, h = 2028, x0 = 36, y0 = 36, pad = 36, gap = 22;
+    } else {                                                  // one full-sheet 4x6 card with minimal outer margin: 2x2 square photos + footer
+      const w = 968, h = 1476, x0 = 24, y0 = 24, pad = 24, gap = 16;
       pieceBase(x, th, x0, y0, w, h);
       bm.forEach((b, i) => x.drawImage(b, x0 + pad + (i % 2) * (L.pw + gap), y0 + pad + Math.floor(i / 2) * (L.ph + gap), L.pw, L.ph));
-      pieceFooter(x, th, x0, w, y0 + pad + 2 * L.ph + gap, y0 + h, 1.45);
+      pieceFooter(x, th, x0, w, y0 + pad + 2 * L.ph + gap, y0 + h, 1.15);
     }
     const blob = await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('compose')), 'image/jpeg', 0.92));
     const tw = 300, tH = Math.round(c.height * tw / c.width), t = document.createElement('canvas'); t.width = tw; t.height = tH;

@@ -1,5 +1,5 @@
 // Cache-first so the booth keeps working if the venue Wi-Fi drops.
-const CACHE = 'photobooth-v12';
+const CACHE = 'photobooth-v13';
 const ASSETS = ['./', './index.html', './style.css', './manifest.json'];
 
 self.addEventListener('install', e => {
