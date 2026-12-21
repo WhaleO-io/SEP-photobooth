@@ -164,7 +164,7 @@
 'use strict';
 /* ================= CONFIG ================= */
 const CONFIG = {
-  version: '3.5',
+  version: '3.6',
   title: 'SEP',
   subtitle: 'Science for Engineering Program',
   kicker: 'PHOTO BOOTH',
@@ -772,13 +772,18 @@ function fxFrame(lm, W, H) {                                          // landmar
 }
 // draws the current face filter; the caller has already set a transform that maps VIDEO pixels to the canvas
 function drawFaceFx(c, W, H, flipped) {
-  if (faceKey === 'none' || !faceLM || performance.now() - faceSeen > 500) return false;
-  const f = fxFrame(faceLM, W, H); f.mirror = flipped;
-  c.save(); c.transform(f.u.x * f.s, f.u.y * f.s, f.v.x * f.s, f.v.y * f.s, f.O.x, f.O.y);
-  FACEFX[faceKey].draw(c, f); c.restore(); return true;
+  if (faceKey === 'none' || !faceLMs.length || performance.now() - faceSeen > 500) return false;
+  for (const lm of faceLMs) {                       // วาดฟิลเตอร์ให้ทุกใบหน้า
+    const f = fxFrame(lm, W, H); f.mirror = flipped;
+    c.save(); c.transform(f.u.x * f.s, f.u.y * f.s, f.v.x * f.s, f.v.y * f.s, f.O.x, f.O.y);
+    FACEFX[faceKey].draw(c, f); c.restore();
+  }
+  return true;
 }
 /* ---- tracker (loaded the first time a face filter is chosen) ---- */
-let faceLM = null, faceSeen = 0, fmObj = null, fmState = 'idle', fmLoop = false, fxSmooth = null;
+const MAX_FACES = 6;
+let faceLMs = [], faceSeen = 0, fmObj = null, fmState = 'idle', fmLoop = false, fxPrev = [];
+
 function loadTracker() {
   if (fmState !== 'idle') return;
   fmState = 'loading'; setFxStatus('Loading face tracking...');
@@ -786,12 +791,20 @@ function loadTracker() {
   s.onload = async () => {
     try {
       fmObj = new FaceMesh({ locateFile: f => 'mediapipe/' + f });
-      fmObj.setOptions({ maxNumFaces: 1, refineLandmarks: true, minDetectionConfidence: .5, minTrackingConfidence: .5 });
-      fmObj.onResults(r => {
-        const lm = r.multiFaceLandmarks && r.multiFaceLandmarks[0]; if (!lm) return;
-        if (!fxSmooth || fxSmooth.length !== lm.length) fxSmooth = lm.map(p => ({ x: p.x, y: p.y }));
-        else lm.forEach((p, i) => { fxSmooth[i].x += (p.x - fxSmooth[i].x) * .6; fxSmooth[i].y += (p.y - fxSmooth[i].y) * .6; });
-        faceLM = fxSmooth; faceSeen = performance.now();
+      fmObj.setOptions({ maxNumFaces: MAX_FACES, refineLandmarks: true, minDetectionConfidence: .5, minTrackingConfidence: .5 });
+            fmObj.onResults(r => {
+        const all = r.multiFaceLandmarks || []; if (!all.length) return;
+        const cx = lm => (lm[234].x + lm[454].x) / 2, cy = lm => (lm[234].y + lm[454].y) / 2;
+        const used = new Set(), out = [];
+        for (const lm of all) {
+          let best = -1, bd = .15;
+          fxPrev.forEach((pv, i) => { if (used.has(i)) return; const d = Math.hypot(cx(pv) - cx(lm), cy(pv) - cy(lm)); if (d < bd) { bd = d; best = i; } });
+          let sm;
+          if (best >= 0 && fxPrev[best].length === lm.length) { used.add(best); sm = fxPrev[best]; lm.forEach((p, i) => { sm[i].x += (p.x - sm[i].x) * .6; sm[i].y += (p.y - sm[i].y) * .6; }); }
+          else sm = lm.map(p => ({ x: p.x, y: p.y }));
+          out.push(sm);
+        }
+        fxPrev = out; faceLMs = out; faceSeen = performance.now();
       });
       await fmObj.initialize(); fmState = 'ready'; setFxStatus(''); startFxLoop();
     } catch (e) { console.error('face tracker', e); fmState = 'failed'; setFxStatus('Face filters unavailable'); }
