@@ -104,6 +104,13 @@
   <pre id="adminInfo"></pre>
   <div class="lbl mono">CAMERA</div>
   <select id="adCam"></select>
+    <div class="lbl mono">ZOOM / CROP (hides black bars)</div>
+  <div class="row">
+    <button class="btn small" id="adZoomMinus">&minus;</button>
+    <button class="btn small" id="adZoomVal">Zoom: 1.0x</button>
+    <button class="btn small" id="adZoomPlus">+</button>
+    <button class="btn small" id="adZoomReset">Reset</button>
+  </div>
   <div class="lbl mono">PHOTOS</div>
   <div class="row">
     <button class="btn small yellow" id="adView">View captured photos</button>
@@ -164,7 +171,7 @@
 'use strict';
 /* ================= CONFIG ================= */
 const CONFIG = {
-  version: '3.6',
+  version: '3.7',
   title: 'SEP',
   subtitle: 'Science for Engineering Program',
   kicker: 'PHOTO BOOTH',
@@ -248,8 +255,8 @@ const FILTERS = {
   document.body.appendChild(svg);
 })();
 
-let layoutIdx = 0, frameKey = 'white', filterKey = 'none', mirror = false;
-try { mirror = localStorage.getItem('sep_mirror') === 'on'; } catch (_) {}
+let layoutIdx = 0, frameKey = 'white', filterKey = 'none', mirror = false, zoom = 1;
+try { zoom = Math.max(1, Math.min(3, parseFloat(localStorage.getItem('sep_zoom')) || 1)); } catch (_) {}
 const curLayout = () => LAYOUTS[layoutIdx];
 
 /* ================= HELPERS ================= */
@@ -561,6 +568,7 @@ function grabFrame() {
   const target = L.pw / L.ph, src = vw / vh;
   let sw = vw, sh = vh, sx = 0, sy = 0;                     // centre-crop to the layout's photo shape (same crop as the preview)
   if (src > target) { sw = vh * target; sx = (vw - sw) / 2; } else { sh = vw / target; sy = (vh - sh) / 2; }
+    if (zoom > 1) { const nw = sw / zoom, nh = sh / zoom; sx += (sw - nw) / 2; sy += (sh - nh) / 2; sw = nw; sh = nh; }
   capCtx.save();
   if (mirror) { capCtx.translate(CW, 0); capCtx.scale(-1, 1); }
   capCtx.drawImage(video, sx, sy, sw, sh, 0, 0, CW, CH);
@@ -834,6 +842,7 @@ function fxRender() {
     const k = Math.max(fw / vw, fh / vh), dx = (fw - vw * k) / 2, dy = (fh - vh * k) / 2;     // object-fit: cover
     fxCtx.scale(dpr, dpr);
     if (mirror) { fxCtx.translate(fw, 0); fxCtx.scale(-1, 1); }
+        if (zoom > 1) { fxCtx.translate(fw / 2, fh / 2); fxCtx.scale(zoom, zoom); fxCtx.translate(-fw / 2, -fh / 2); }
     fxCtx.translate(dx, dy); fxCtx.scale(k, k);
     drawFaceFx(fxCtx, vw, vh, mirror);
   } else if (faceKey === 'none' || state === 'home') setFxStatus('');
@@ -862,7 +871,7 @@ function renderStyles() {
     box.appendChild(b);
   }
 }
-function applyMirror() { video.style.transform = mirror ? 'scaleX(-1)' : 'none'; $('mirrorBtn').textContent = 'Mirror: ' + (mirror ? 'ON' : 'OFF'); $('mirrorBtn').classList.toggle('on', mirror); }
+function applyMirror() { video.style.transform = (zoom > 1 ? `scale(${zoom}) ` : '') + (mirror ? 'scaleX(-1)' : '') || 'none'; $('mirrorBtn').textContent = 'Mirror: ' + (mirror ? 'ON' : 'OFF'); $('mirrorBtn').classList.toggle('on', mirror); }
 $('mirrorBtn').onclick = () => { mirror = !mirror; try { localStorage.setItem('sep_mirror', mirror ? 'on' : 'off'); } catch (_) {} applyMirror(); armIdle(); };
 $('fsBtn').onclick = () => { const d = document.documentElement; try { document.fullscreenElement ? document.exitFullscreen() : (d.requestFullscreen || d.webkitRequestFullscreen || (() => {})).call(d); } catch (_) {} };
 $('camBtn').onclick = () => { cycleCamera(); armIdle(); };
@@ -1014,11 +1023,11 @@ async function openAdmin() {
     if (entered !== curPin) { alert('Incorrect password'); return; }
   }
   let n = 0, mb = '?'; try { n = await countPhotos(); const e = await navigator.storage.estimate(); mb = (e.usage / 1048576).toFixed(1); } catch (_) {}
-  $('adminInfo').textContent = `Version      : ${CONFIG.version}\nSaved photos : ${n}\nStorage used : ${mb} MB\nUptime       : ${(performance.now() / 3600000).toFixed(1)} h\nCamera       : ${stream && stream.active ? 'live' : 'down'}\nLast save    : ${lastSaveError ? 'FAILED (' + lastSaveError + ')' : 'OK'}`;
+  $('adminInfo').textContent = `Version      : ${CONFIG.version}\nSaved photos : ${n}\nStorage used : ${mb} MB\nUptime       : ${(performance.now() / 3600000).toFixed(1)} h\nCamera       : ${stream && stream.active ? 'live' : 'down'} (${video.videoWidth}x${video.videoHeight})\nLast save    : ${lastSaveError ? 'FAILED (' + lastSaveError + ')' : 'OK'}`;
   $('adView').textContent = `View all captured photos (${n})`;
   $('adDl').textContent = `Download all (${n})`;
   $('adGuest').textContent = 'Guest photos on menu: ' + (guestOn() ? 'ON' : 'OFF');
-  syncPinToggle();
+  syncPinToggle(); syncZoomBtn();
   await refreshCams();
   const sel = $('adCam'); sel.innerHTML = '';
   camList.forEach((d, i) => { const o = document.createElement('option'); o.value = d.deviceId; o.textContent = camLabel(d) + (i === 0 ? '' : '') || ('Camera ' + (i + 1)); if (d.deviceId === activeId) o.selected = true; sel.appendChild(o); });
@@ -1046,6 +1055,11 @@ $('adPinToggle').onclick = async () => {
     syncPinToggle();
   }
 };
+const syncZoomBtn = () => { $('adZoomVal').textContent = 'Zoom: ' + zoom.toFixed(1) + 'x'; };
+const setZoom = z => { zoom = Math.max(1, Math.min(3, Math.round(z * 10) / 10)); try { localStorage.setItem('sep_zoom', zoom); } catch (_) {} applyMirror(); syncZoomBtn(); };
+$('adZoomMinus').onclick = () => setZoom(zoom - .1);
+$('adZoomPlus').onclick = () => setZoom(zoom + .1);
+$('adZoomReset').onclick = () => setZoom(1);
 $('adCam').onchange = e => { if (e.target.value) switchCamera(e.target.value); };
 $('adPin').onclick = async () => {
   const nextPin = await askPassword('New Admin Password', 'Leave blank and press Confirm to disable password', true);
