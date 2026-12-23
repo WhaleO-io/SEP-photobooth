@@ -1,6 +1,6 @@
 // Cache-first so the booth keeps working if the venue Wi-Fi drops.
-const CACHE = 'photobooth-v21';
-const ASSETS = ['./', './index.html', './style.css', './manifest.json',
+const CACHE = 'photobooth-v22';
+const ASSETS = ['./', './index.html', './style.css', './manifest.json', './qr.js',
   './mediapipe/face_mesh.js', './mediapipe/face_mesh.binarypb', './mediapipe/face_mesh_solution_packed_assets.data', './mediapipe/face_mesh_solution_packed_assets_loader.js',
   './mediapipe/face_mesh_solution_simd_wasm_bin.js', './mediapipe/face_mesh_solution_simd_wasm_bin.wasm', './mediapipe/face_mesh_solution_wasm_bin.js', './mediapipe/face_mesh_solution_wasm_bin.wasm'];
 

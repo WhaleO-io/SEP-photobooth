@@ -7,6 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <title>SEP Photo Booth</title>
 <link rel="stylesheet" href="style.css">
+<script src="qr.js"></script>
 </head>
 <body>
 <div id="stage">
@@ -80,6 +81,7 @@
         <h2>Your photos<br>are ready!</h2>
         <p>Print a copy or save one to take home.</p>
         <p id="saveStatus" class="mono" style="font-size:13px;color:var(--cyan);margin:0;">Saving to device...</p>
+        <div id="qrBox"><canvas id="qrCv" width="1" height="1"></canvas><div id="qrTxt" class="mono"></div></div>
         <button class="btn yellow big" id="printBtn">Print</button>
         <button class="btn" id="saveBtn">Download</button>
         <button class="btn" id="againBtn">Retake</button>
@@ -171,7 +173,7 @@
 'use strict';
 /* ================= CONFIG ================= */
 const CONFIG = {
-  version: '3.7',
+  version: '3.8',
   title: 'SEP',
   subtitle: 'Science for Engineering Program',
   kicker: 'PHOTO BOOTH',
@@ -185,6 +187,12 @@ const CONFIG = {
   reloadWhenIdleHours: 3,       // soft reload on the menu to free memory
   recentKeep: 24,               // photos kept for the moving menu background
   adminPin: 'SEP224',           // default admin password (changeable inside admin panel)
+  cloud: {                      // QR download via Cloudinary (leave name/preset empty = QR feature OFF)
+    name: 'kctexcpc',                   //   your Cloudinary "cloud name"
+    preset: 'sep-photobooth',                 //   an UNSIGNED upload preset
+    folder: 'sep-photobooth',   //   folder in your Cloudinary library
+    forceDownload: false,       //   true = the QR link downloads the file directly instead of opening the picture
+  },
   facing: 'user',               // used only when no camera has been chosen: 'user' = front, 'environment' = rear
 };
 // URL overrides: ?title=SEP&subtitle=Science...&footer=15.12.2026&countdown=3&pin=1234
@@ -194,6 +202,8 @@ const CONFIG = {
   if (q.has('footer')) CONFIG.footerText = q.get('footer');
   if (q.has('pin')) CONFIG.adminPin = q.get('pin');
   try { const savedPin = localStorage.getItem('sep_admin_pin'); if (savedPin !== null) CONFIG.adminPin = savedPin; } catch (_) {}
+  if (q.has('cloud')) CONFIG.cloud.name = q.get('cloud');
+  if (q.has('preset')) CONFIG.cloud.preset = q.get('preset');
   if (q.has('countdown')) CONFIG.countdown = Math.max(1, Math.min(10, +q.get('countdown') || 3));
 })();
 
@@ -889,7 +899,7 @@ function goHome() {
   session++;
   clearTimeout(idleTimer); cancelAnimationFrame(idleRaf);
   if (resultUrl) { URL.revokeObjectURL(resultUrl); resultUrl = null; }
-  $('resultImg').removeAttribute('src'); resultBlob = null;
+  $('resultImg').removeAttribute('src'); resultBlob = null; setQR('off');
   layoutIdx = 0; frameKey = 'white'; filterKey = 'none'; faceKey = 'none'; video.style.filter = 'none';
   state = 'home'; show('home');
   buildMenuBg();
@@ -945,6 +955,7 @@ async function startSession() {
     resultBlob = out.blob; resultUrl = URL.createObjectURL(out.blob);
     $('resultImg').src = resultUrl;
     state = 'result'; show('result'); armResultTimer();
+    if (cloudOn()) { setQR('wait'); uploadToCloud(out.blob, my); } else setQR('off');
     const sid = Date.now();                                  // saving happens AFTER the result is on screen, so it never delays the page
     pendingRecent = sleep(400).then(() => saveAll(sid, out));
   } catch (e) {
@@ -982,6 +993,40 @@ $('doneBtn').onclick = goHome;
 $('saveBtn').onclick = () => resultBlob && download(resultBlob, `sep-photobooth-${Date.now()}.jpg`);
 $('printBtn').onclick = () => { if (resultUrl) printUrl(resultUrl); };
 $('retryBtn').onclick = () => recoverCamera('manual retry');
+
+/* ================= QR DOWNLOAD (photo is uploaded to Cloudinary, the QR opens it on the guest's phone) ================= */
+const cloudOn = () => !!(CONFIG.cloud && CONFIG.cloud.name && CONFIG.cloud.preset);
+function drawQR(cv, text) {
+  const q = qrcode(0, 'M'); q.addData(text); q.make();
+  const n = q.getModuleCount(), px = 8, quiet = 4, size = (n + quiet * 2) * px;
+  cv.width = cv.height = size;
+  const c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, size, size); c.fillStyle = '#000';
+  for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) c.fillRect((k + quiet) * px, (r + quiet) * px, px, px);
+}
+function setQR(mode, url) {                                  // mode: off | wait | ok | fail
+  const box = $('qrBox'), cv = $('qrCv'), tx = $('qrTxt');
+  box.classList.toggle('on', mode !== 'off');
+  $('result').classList.toggle('hasQR', mode !== 'off');
+  cv.style.display = mode === 'ok' ? 'block' : 'none';
+  tx.textContent = mode === 'wait' ? 'Preparing your QR code...' : mode === 'ok' ? 'SCAN TO GET YOUR PHOTO' : mode === 'fail' ? 'QR not available (no internet). Use Print or Download.' : '';
+  if (mode === 'ok') drawQR(cv, url);
+}
+async function uploadToCloud(blob, my) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 30000);
+  try {
+    const fd = new FormData();
+    fd.append('file', blob, 'sep-photobooth.jpg'); fd.append('upload_preset', CONFIG.cloud.preset);
+    if (CONFIG.cloud.folder) fd.append('folder', CONFIG.cloud.folder);
+    const r = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(CONFIG.cloud.name)}/image/upload`, { method:'POST', body:fd, signal:ac.signal });
+    if (!r.ok) throw new Error('upload HTTP ' + r.status);
+    let url = (await r.json()).secure_url; if (!url) throw new Error('no url');
+    if (CONFIG.cloud.forceDownload) url = url.replace('/upload/', '/upload/fl_attachment/');
+    if (my === session && state === 'result') setQR('ok', url);
+  } catch (e) {
+    console.warn('cloud upload failed', e);
+    if (my === session && state === 'result') setQR('fail');
+  } finally { clearTimeout(t); }
+}
 
 /* ================= ADMIN (hold the top-right corner for 2 seconds) ================= */
 let holdT = null;

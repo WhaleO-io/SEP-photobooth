@@ -1569,3 +1569,11 @@ h2 {
     font-size: 18px;
   }
 }
+
+/* ===== QR download box (result page) ===== */
+#qrBox { display: none; align-items: center; gap: 14px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(120, 180, 255, .35); border-radius: 14px; padding: 10px 14px; }
+#qrBox.on { display: flex; }
+#qrCv { width: clamp(96px, 13vh, 140px); height: clamp(96px, 13vh, 140px); border-radius: 8px; image-rendering: pixelated; background: #fff; flex: none; }
+#qrTxt { color: #fff; font-weight: 700; font-size: clamp(12px, 1.5vw, 16px); letter-spacing: .12em; line-height: 1.4; }
+@media (max-aspect-ratio:1/1) { #qrBox { justify-content: center; } }
+@media (max-aspect-ratio:1/1) { #result.hasQR #paper { max-height: 40vh; } #qrCv { width: 84px; height: 84px; } #qrBox { padding: 8px 12px; } }
